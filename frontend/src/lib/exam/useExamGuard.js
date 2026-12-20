@@ -21,6 +21,7 @@ export default function useExamGuard({ id, token, policy, active, initialViolati
   const [violations, setViolations] = useState(initialViolations);
   const [closed, setClosed] = useState(null);         // set when the server ended the exam
   const [needFullscreen, setNeedFullscreen] = useState(false);
+  const [fsUnsupported, setFsUnsupported] = useState(false);
 
   const queue = useRef(readQueue(id));
   const flushing = useRef(false);
@@ -118,7 +119,7 @@ export default function useExamGuard({ id, token, policy, active, initialViolati
   // Fullscreen (only where the browser supports it: iPhones do not, and are never penalised for that).
   useEffect(() => {
     if (!on || !policy.requireFullscreen) return undefined;
-    if (typeof document === "undefined" || !document.fullscreenEnabled) { throttled("fullscreen_unsupported"); return undefined; }
+    if (typeof document === "undefined" || !document.fullscreenEnabled) { setFsUnsupported(true); throttled("fullscreen_unsupported"); return undefined; }
     setNeedFullscreen(!document.fullscreenElement);
     const onChange = () => {
       if (document.fullscreenElement) { enteredFs.current = true; setNeedFullscreen(false); enqueue({ type: "fullscreen_enter" }); }
@@ -220,5 +221,5 @@ export default function useExamGuard({ id, token, policy, active, initialViolati
     if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
   }, []);
 
-  return { warning, dismissWarning: () => setWarning(null), violations, closed, needFullscreen: on && needFullscreen, enterFullscreen };
+  return { warning, dismissWarning: () => setWarning(null), violations, closed, needFullscreen: on && needFullscreen, fullscreenUnsupported: on && Boolean(policy.requireFullscreen) && fsUnsupported, enterFullscreen };
 }

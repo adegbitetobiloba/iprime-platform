@@ -1,0 +1,10 @@
+{
+  "name": "iPrime | Prime Excelerate Tutelage",
+  "short_name": "iPrime",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#04204F",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

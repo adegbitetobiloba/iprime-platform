@@ -12,6 +12,7 @@ const TYPE = {
   admin_paused: "Paused by an administrator", admin_resumed: "Resumed by an administrator", time_extended: "Time added by an administrator",
   admin_force_requested: "Administrator asked the screen to submit", admin_force_submitted: "Submitted by an administrator", admin_terminated: "Ended by an administrator", closed_by_admin: "Attempt closed by an administrator",
   edge_swipe: "Swiped down from the top edge (possible notification panel)",
+  heartbeat_gap: "No signal from the student's screen (left the page, or lost connection)",
 };
 const secs = (ms) => (ms == null ? "" : ms >= 60000 ? `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s` : `${Math.round(ms / 1000)} s`);
 const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");

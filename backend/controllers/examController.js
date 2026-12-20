@@ -153,6 +153,7 @@ exports.startAttempt = async (req, res) => {
       existing = null;
     }
     if (existing) {
+      await Attempt.updateOne({ _id: existing._id }, { $set: { lastSeenAt: new Date() } }); // resume is already logged; avoid logging the same gap again
       logger.log(existing, "exam_resumed", { sinceLastSaveSeconds: Math.round((Date.now() - new Date(existing.lastSavedAt || existing.startedAt).getTime()) / 1000) });
       return res.json(runningPayload(existing, exam)); // resume (also inside the grace period): the deadline does not change
     }
@@ -284,6 +285,11 @@ exports.heartbeat = async (req, res) => {
       if (exam) { const done = await finalise(attempt, exam, true); return res.json({ closed: true, submitReason: done && done.submitReason, serverNow: now.toISOString() }); }
     }
     if (attempt.status !== "in_progress") return res.json({ closed: true, submitReason: attempt.submitReason || null, serverNow: now.toISOString() });
+    // The page checks in every 20 s. A silence of 50 s or more means it was frozen (iOS does this when the student leaves) or offline.
+    const gap = attempt.lastSeenAt ? (now - new Date(attempt.lastSeenAt)) / 1000 : 0;
+    if (gap >= 50 && !attempt.pausedAt && normalizePolicy(attempt.guard || {}).enabled) {
+      AttemptEvent.create({ attemptId: attempt._id, examId: attempt.examId, userId: attempt.userId, type: "heartbeat_gap", source: "server", at: now, durationMs: Math.round(gap * 1000) }).catch(() => {});
+    }
     await Attempt.updateOne({ _id: attempt._id, status: "in_progress" }, { $set: { lastSeenAt: now } });
     res.json({
       closed: false, serverNow: now.toISOString(),
