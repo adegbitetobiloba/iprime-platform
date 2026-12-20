@@ -18,6 +18,7 @@ fieldset.options:disabled .option { cursor: not-allowed; }
 .protect-text img, .protect-text svg { -webkit-user-drag: none; pointer-events: none; }
 html.exam-away .protect-text * { visibility: hidden; }
 html.exam-away .protect-text::after { content: "Return to the exam window to see the question."; display: block; padding: 2.5rem 1rem; text-align: center; font-weight: 600; visibility: visible; }
+.exam-watermark { position: fixed; inset: 0; z-index: 20; pointer-events: none; user-select: none; background-repeat: repeat; }
 @media print { .runner { display: none !important; } body::before { content: "Printing is not allowed during an examination."; display: block; padding: 2rem; } }
 
 /* ExamControl live panel (admin) */
