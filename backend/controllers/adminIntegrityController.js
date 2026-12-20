@@ -6,6 +6,7 @@ const people = require("../utils/people");
 const { normalizePolicy } = require("../utils/guard");
 const { summarise } = require("../utils/integritySummary");
 const { retentionDays } = require("../utils/retention");
+const { sharedWrongPairs, attemptFlags } = require("../utils/patterns");
 
 const isId = (v) => mongoose.isValidObjectId(v);
 const serverError = (res, err) => {
@@ -67,6 +68,40 @@ exports.events = async (req, res) => {
     res.json({
       attempt: { id: String(attempt._id), status: attempt.status, startedAt: attempt.startedAt, deadline: attempt.deadline, submittedAt: attempt.submittedAt, submitReason: attempt.submitReason || null, violations: attempt.violations || 0, lateSynced: Boolean(attempt.lateSynced) },
       events: events.map((e) => ({ id: String(e._id), type: e.type, source: e.source, at: e.at, clientAt: e.clientAt, durationMs: e.durationMs, counted: Boolean(e.counted), meta: e.meta })),
+    });
+  } catch (err) { serverError(res, err); }
+};
+
+
+// GET /api/admin/integrity/exams/:id/patterns : answer patterns across the submitted sittings of one exam. Leads, not proof.
+exports.patterns = async (req, res) => {
+  try {
+    if (!isId(req.params.id)) return res.status(404).json({ error: "Examination not found" });
+    const exam = await Exam.findById(req.params.id).select("title questions._id questions.correctKey").lean();
+    if (!exam) return res.status(404).json({ error: "Examination not found" });
+    const attempts = await Attempt.find({ examId: exam._id, status: "submitted" })
+      .select("userId answers startedAt submittedAt deadline percentage").limit(500).lean();
+    const users = await people.list(attempts.map((a) => a.userId));
+    const byUser = new Map(users.map((u) => [String(u._id), u]));
+    const away = await AttemptEvent.aggregate([
+      { $match: { examId: exam._id, type: "away", attemptId: { $in: attempts.map((a) => a._id) } } },
+      { $group: { _id: "$attemptId", ms: { $sum: { $ifNull: ["$durationMs", 0] } } } },
+    ]);
+    const awayBy = new Map(away.map((x) => [String(x._id), Math.round(x.ms / 1000)]));
+    const rows = attempts.map((a) => {
+      const u = byUser.get(String(a.userId)) || {};
+      return {
+        id: String(a._id), userId: String(a.userId),
+        student: u.guest ? u.firstName : [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || "Deleted account",
+        answers: a.answers, startedAt: a.startedAt, submittedAt: a.submittedAt, deadline: a.deadline, percentage: a.percentage,
+        awaySeconds: awayBy.get(String(a._id)) || 0,
+      };
+    });
+    res.json({
+      exam: { id: String(exam._id), title: exam.title },
+      sample: rows.length,
+      pairs: sharedWrongPairs(rows, exam.questions || []),
+      flags: attemptFlags(rows),
     });
   } catch (err) { serverError(res, err); }
 };

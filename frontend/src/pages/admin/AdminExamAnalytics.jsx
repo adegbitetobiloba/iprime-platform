@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { useFetch } from "../../useFetch.js";
 import ExportBar from "../../components/analytics/ExportBar.jsx";
 import IntegritySummary from "../../components/IntegritySummary.jsx";
+import PatternReport from "../../components/PatternReport.jsx";
 import ResultsTable from "../../components/analytics/ResultsTable.jsx";
 import "../../studentDashboard.css";
 import "../../adminAnalytics.css";
@@ -60,6 +61,7 @@ export default function AdminExamAnalytics() {
           </ul>
 
           <IntegritySummary examId={id} />
+          <PatternReport examId={id} />
           <ResultsTable examId={id} />
 
           <section className="panel aa-block" aria-labelledby="aa-dist">

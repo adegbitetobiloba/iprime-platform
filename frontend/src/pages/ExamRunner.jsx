@@ -6,6 +6,7 @@ import Calculator from "../calculator/Calculator.jsx";
 import SafeHtml from "../components/SafeHtml.jsx";
 import useExamGuard from "../lib/exam/useExamGuard.js";
 import useExamControl from "../lib/exam/useExamControl.js";
+import ExamWatermark from "../components/ExamWatermark.jsx";
 import "../examReliability.css";
 
 const fmt = (s) => {
@@ -35,7 +36,7 @@ const writePending = (id, obj) => {
 // corrected by the server's clock, so refreshing the page or changing the device clock cannot add time.
 export default function ExamRunner() {
   const { id } = useParams();
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const navigate = useNavigate();
   const navRef = useRef(navigate); // kept in a ref so a changing navigate function can never trigger a reload of the attempt
   navRef.current = navigate;
@@ -269,6 +270,25 @@ export default function ExamRunner() {
   useEffect(() => { if (guard.closed) clearPending(); }, [guard.closed, clearPending]);
   useEffect(() => { if (guard.warning) warnRef.current?.focus(); }, [guard.warning]);
 
+  // Return penalty: after a warning the exam stays covered for a short, growing wait (15 s, 30 s, then 60 s). The clock keeps
+  // running, so leaving costs real exam time. The end time is kept on this device so a refresh does not skip it.
+  const coolKey = `iprime.exam.cool.${id}`;
+  const [coolUntil, setCoolUntil] = useState(() => { try { return Number(localStorage.getItem(coolKey)) || 0; } catch { return 0; } });
+  const [, setBeat] = useState(0);
+  const warnCount = guard.warning ? guard.warning.violations || 1 : 0;
+  useEffect(() => {
+    if (!warnCount) return;
+    const until = Date.now() + Math.min(60, 15 * 2 ** (warnCount - 1)) * 1000;
+    setCoolUntil(until);
+    try { localStorage.setItem(coolKey, String(until)); } catch { /* storage unavailable */ }
+  }, [warnCount, coolKey]);
+  useEffect(() => {
+    if (coolUntil <= Date.now()) return undefined;
+    const t = setInterval(() => { setBeat((b) => b + 1); if (Date.now() >= coolUntil) clearInterval(t); }, 500);
+    return () => clearInterval(t);
+  }, [coolUntil]);
+  const coolLeft = Math.max(0, Math.ceil((coolUntil - Date.now()) / 1000));
+
   if (loadError) {
     return (
       <section className="section"><div className="container narrow">
@@ -329,6 +349,12 @@ export default function ExamRunner() {
 
   return (
     <div className="runner">
+      {data.attempt.guard.enabled && user && (
+        <ExamWatermark
+          name={[user.firstName, user.lastName].filter(Boolean).join(" ")}
+          code={user.studentId || String(id).slice(-6)}
+        />
+      )}
       <header className="runner-bar">
         <div className="runner-title">
           <strong>{data.exam.title}</strong>
@@ -456,6 +482,15 @@ export default function ExamRunner() {
         </div>
       )}
 
+      {coolLeft > 0 && !guard.warning && !locked && !paused && (
+        <div className="dialog-overlay">
+          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="cool-title">
+            <h2 id="cool-title">Please wait {coolLeft} s</h2>
+            <p>You left the exam window, so the exam stays covered for a short time. Your clock is still running.</p>
+          </div>
+        </div>
+      )}
+
       {guard.warning && !locked && !paused && (
         <div className="dialog-overlay">
           <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="guard-title" aria-describedby="guard-text">
@@ -467,7 +502,9 @@ export default function ExamRunner() {
                 : "Your examiner will see this."}
             </p>
             <div className="form-actions">
-              <button type="button" className="btn btn-primary" ref={warnRef} onClick={guard.dismissWarning}>I understand, return to the exam</button>
+              <button type="button" className="btn btn-primary" ref={warnRef} onClick={guard.dismissWarning} disabled={coolLeft > 0}>
+                {coolLeft > 0 ? `Please wait ${coolLeft} s` : "I understand, return to the exam"}
+              </button>
             </div>
           </div>
         </div>
