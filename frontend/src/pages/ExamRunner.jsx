@@ -51,6 +51,7 @@ export default function ExamRunner() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [paused, setPaused] = useState(false);   // an administrator paused the exam: the clock is stopped and answers are held
+  const [fsAck, setFsAck] = useState(false);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
 
   const offsetRef = useRef(0);        // server clock minus device clock
@@ -467,6 +468,18 @@ export default function ExamRunner() {
             </p>
             <div className="form-actions">
               <button type="button" className="btn btn-primary" ref={warnRef} onClick={guard.dismissWarning}>I understand, return to the exam</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {guard.fullscreenUnsupported && !fsAck && !locked && (
+        <div className="dialog-overlay">
+          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="nofs-title">
+            <h2 id="nofs-title">Stay on this page</h2>
+            <p>Your phone cannot show this exam in fullscreen. Do not switch apps, open another tab or lock your screen. Each time you leave is recorded and counts as a warning, and the exam is submitted automatically at the limit.</p>
+            <div className="form-actions">
+              <button type="button" className="btn btn-primary" onClick={() => setFsAck(true)}>I understand, continue</button>
             </div>
           </div>
         </div>
