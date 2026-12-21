@@ -1,56 +1,34 @@
-# Welcome to your Expo app 👋
+# iPrime Mobile / Expo Go
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+This is the first native mobile foundation for iPrime / Prime Excelerate. It is designed for Android-first testing in Expo Go and keeps the same visual direction as the browser prototype.
 
-## Get started
+## Start on a phone
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+From this folder, install the project dependencies and start Expo:
 
 ```bash
-npm run reset-project
+npx expo install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go. The phone and computer should be on the same Wi-Fi network. If LAN discovery fails, use Expo's tunnel option from the terminal.
 
-### Other setup steps
+## Current mobile screens
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- Home dashboard
+- UTME subject cards that open subject paths
+- Learning library and lesson screens
+- Practice centre and working question flow
+- Results and progress/mastery view
+- Whiteboard screen
+- Premium iPrime design tokens and mobile navigation
 
-## Learn more
+This phase uses local demo state while the native shell is being tested. The next implementation phase moves the demo content into the local database and connects the explicit account, activation, and content-pack actions to the staging API.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Offline-first direction
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The mobile app stores authentication tokens and the product-license record in Expo SecureStore. Downloaded questions, notes, bookmarks, attempts, answers, and result history live in a local SQLite database and remain usable with no connection. The app never silently syncs merely because the device reconnects: a learner must explicitly choose `Download updates`, `Activate product key`, or `Upload result`.
 
-## Join the community
+Offline CBT practice is fully local: question selection, timer, answers, scoring, corrections, and history work on the device. A separate online-authorized mock mode can be added later for exams whose integrity rules require server-issued attempts; it will be clearly labeled and will not replace offline practice.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The intended release targets are Android APK/AAB through EAS and an iOS build through EAS once the Apple Developer account and signing credentials are available.
